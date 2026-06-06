@@ -11,11 +11,11 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 
-		cpu0: cpu@1 {
+		cpu0: cpu@0 {
 			clock-frequency = <DT_FREQ_M(24)>;
 			compatible = "nuclei,n300", "riscv";
 			device_type = "cpu";
-			reg = <1>;
+			reg = <0>;
 			riscv,isa-base = "rv32i";
 			riscv,isa-extensions = "i", "m", "a", "c", "zicsr", "zifencei";
 			status = "okay";

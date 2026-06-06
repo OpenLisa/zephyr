@@ -12,6 +12,8 @@
 #error "Unsupported OpenLISA SoC"
 #endif
 
+#define OPENLISA_IMAGE_TARGET_CORE_MAGIC 0x5443
+
 GTEXT(__start)
 GDATA(openlisa_vector_base)
 
@@ -113,7 +115,8 @@ openlisa_vector_base:
 
 	.short 0
 	.short 0
-	.byte CONFIG_RV_BOOT_HART, 0, 0, 0
+	.byte CONFIG_RV_BOOT_HART, 0
+	.short OPENLISA_IMAGE_TARGET_CORE_MAGIC
 	.word 0
 	.word 0
 	.word 0
