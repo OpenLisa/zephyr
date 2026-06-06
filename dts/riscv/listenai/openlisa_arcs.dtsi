@@ -29,9 +29,9 @@
 		interrupt-parent = <&eclic>;
 		ranges;
 
-		flash0: flash@30002000 {
+		flash0: flash@30000000 {
 			compatible = "soc-nv-flash";
-			reg = <0x30002000 0x7fe000>;
+			reg = <0x30000000 DT_SIZE_M(8)>;
 		};
 
 		sram0: memory@20010000 {
@@ -39,18 +39,18 @@
 			reg = <0x20010000 0x24800>;
 		};
 
-		eclic: interrupt-controller@c000000 {
+		eclic: interrupt-controller@e0020000 {
 			compatible = "nuclei,eclic";
 			#address-cells = <0>;
 			#interrupt-cells = <2>;
 			interrupt-controller;
-			reg = <0x0c000000 0x2000>;
+			reg = <0xe0020000 0x2000>;
 		};
 
-		mtimer: timer@c010000 {
+		mtimer: timer@e0030000 {
 			compatible = "listenai,openlisa-systimer";
 			interrupts-extended = <&eclic 7 0>;
-			reg = <0x0c010000 0x1000>;
+			reg = <0xe0030000 0x1000>;
 			clock-frequency = <DT_FREQ_M(1)>;
 		};
 

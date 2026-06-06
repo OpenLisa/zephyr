@@ -7,34 +7,60 @@ import struct
 import sys
 
 
-LAYOUTS = (
-    {
-        "product": b"ARCS",
-        "product_end": 340,
-        "header": 320,
-        "size": 324,
-        "checksum": 380,
-    },
-    {
-        "product": b"VENUSA",
-        "product_end": 294,
-        "header": 272,
-        "size": 276,
-        "checksum": 332,
-    },
+HEADER_MARK = b"Hr"
+HEADER_SIZE = 64
+IMAGE_SIZE_OFFSET = 4
+IMAGE_NAME_OFFSET = 16
+IMAGE_NAME_SIZE = 12
+HEADER_CHECKSUM_OFFSET = 60
+
+CHIPS = (
+    ("VENUS", 48),
+    ("VEGA", 48),
+    ("VEGAH", 52),
+    ("ARCS", 80),
+    ("MARS", 40),
+    ("APUS", 44),
+    ("VENUSA", 68),
+    ("SPICA", 52),
 )
 
 
 def find_layout(data):
-    for layout in LAYOUTS:
-        product = layout["product"]
-        start = layout["product_end"] - len(product)
-        end = layout["product_end"]
+    for name, interrupt_count in CHIPS:
+        header = interrupt_count * 4
+        image_name_start = header + IMAGE_NAME_OFFSET
+        image_name_end = image_name_start + IMAGE_NAME_SIZE
+        header_end = header + HEADER_SIZE
 
-        if len(data) >= end and bytes(data[start:end]) == product:
-            return layout
+        if len(data) < header_end:
+            continue
+
+        image_name = bytes(data[image_name_start:image_name_end])
+        if not image_name.startswith(name.encode("ascii")):
+            continue
+
+        if bytes(data[header:header + len(HEADER_MARK)]) != HEADER_MARK:
+            continue
+
+        return {
+            "name": name,
+            "interrupt_count": interrupt_count,
+            "header": header,
+            "size": header + IMAGE_SIZE_OFFSET,
+            "checksum": header + HEADER_CHECKSUM_OFFSET,
+            "image_name": image_name.rstrip(b"\0").decode("ascii", errors="replace"),
+        }
 
     return None
+
+
+def calculate_checksum(data, header, checksum):
+    sum_v = sum(data[:header])
+    sum_h = sum(data[header:checksum])
+
+    sum_v += sum_h + (sum_h & 0xFF) + (sum_h >> 8)
+    return (sum_h & 0xFFFF) | ((sum_v & 0xFFFF) << 16)
 
 
 def patch_image(path):
@@ -42,29 +68,22 @@ def patch_image(path):
     layout = find_layout(data)
 
     if layout is None:
-        products = ", ".join(item["product"].decode("ascii") for item in LAYOUTS)
-        raise RuntimeError(f"unsupported OpenLISA image header; expected one of: {products}")
+        chips = ", ".join(name for name, _ in CHIPS)
+        raise RuntimeError(f"unsupported OpenLISA image header; expected one of: {chips}")
 
     image_size = len(data)
     struct.pack_into("<I", data, layout["size"], image_size)
 
-    sum_v = sum(data[:layout["header"]])
-    sum_h = sum(data[layout["header"]:layout["checksum"]])
-    sum_v += sum_h + (sum_h & 0xFF) + (sum_h >> 8)
-
-    data[layout["checksum"]:layout["checksum"] + 4] = bytes(
-        (
-            sum_h & 0xFF,
-            (sum_h >> 8) & 0xFF,
-            sum_v & 0xFF,
-            (sum_v >> 8) & 0xFF,
-        )
-    )
+    checksum = calculate_checksum(data, layout["header"], layout["checksum"])
+    struct.pack_into("<I", data, layout["checksum"], checksum)
 
     path.write_bytes(data)
     print(
-        "Patched OpenLISA boot header: "
-        f"product={layout['product'].decode('ascii')} size={image_size}"
+        "Patched OpenLISA image header: "
+        f"chip={layout['name']} "
+        f"interrupts={layout['interrupt_count']} "
+        f"image={layout['image_name']} "
+        f"size={image_size}"
     )
 
 
