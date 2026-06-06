@@ -54,6 +54,26 @@
 			clock-frequency = <DT_FREQ_M(1)>;
 		};
 
+		gpioa: gpio@46700000 {
+			compatible = "listenai,openlisa-gpio";
+			reg = <0x46700000 0x100000>;
+			interrupts = <37 0>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ngpios = <32>;
+			status = "okay";
+		};
+
+		gpiob: gpio@46800000 {
+			compatible = "listenai,openlisa-gpio";
+			reg = <0x46800000 0x100000>;
+			interrupts = <38 0>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ngpios = <10>;
+			status = "okay";
+		};
+
 		uart0: serial@46a00000 {
 			compatible = "listenai,openlisa-uart";
 			reg = <0x46a00000 0x100000>, <0x46000014 0x4>,
