@@ -140,7 +140,7 @@ openlisa_entry:
 	sw t1, 0(t0)
 
 	li t0, 0x46000014
-	li t1, 0x002609c6
+	li t1, 0x0020c9c6
 	sw t1, 0(t0)
 
 	li t0, 0x46a00000

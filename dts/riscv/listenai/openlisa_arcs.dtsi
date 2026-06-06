@@ -61,7 +61,7 @@
 			reg-names = "uart", "clock_cfg", "pinmux";
 			interrupts = <40 0>;
 			clock-frequency = <DT_FREQ_M(24)>;
-			current-speed = <921600>;
+			current-speed = <115200>;
 			rx-pin = <2>;
 			tx-pin = <3>;
 			pinmux-function = <2>;
