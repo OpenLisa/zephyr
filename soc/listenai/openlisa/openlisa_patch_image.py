@@ -2,19 +2,70 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import argparse
+from dataclasses import dataclass
 import pathlib
 import struct
 import sys
-from typing import NamedTuple
+from typing import ClassVar, NamedTuple
 
 
 UINT32_SIZE = 4
 UINT32_MASK = 0xFFFFFFFF
-HEADER_SIZE = 64
-IMAGE_SIZE_OFFSET = 4
-IMAGE_NAME_OFFSET = 16
-IMAGE_NAME_SIZE = 12
-HEADER_CHECKSUM_OFFSET = 60
+
+
+@dataclass(frozen=True)
+class OpenLISAFirmwareHeader:
+    header_mark: bytes
+    header_version: bytes
+    image_size: int
+    vector_base: int
+    image_version: bytes
+    image_flags: int
+    image_name: bytes
+    patch_offset: int
+    gpt_offset: int
+    reserved: tuple[int, ...]
+    header_checksum: int
+    vector_checksum: int
+
+    STRUCT: ClassVar[struct.Struct] = struct.Struct("<2s2sII3sB12sHH7IHH")
+    SIZE: ClassVar[int] = STRUCT.size
+
+    HEADER_MARK_OFFSET: ClassVar[int] = 0
+    HEADER_VERSION_OFFSET: ClassVar[int] = 2
+    IMAGE_SIZE_OFFSET: ClassVar[int] = 4
+    VECTOR_BASE_OFFSET: ClassVar[int] = 8
+    IMAGE_VERSION_OFFSET: ClassVar[int] = 12
+    IMAGE_FLAGS_OFFSET: ClassVar[int] = 15
+    IMAGE_NAME_OFFSET: ClassVar[int] = 16
+    IMAGE_NAME_SIZE: ClassVar[int] = 12
+    PATCH_OFFSET_OFFSET: ClassVar[int] = 28
+    GPT_OFFSET_OFFSET: ClassVar[int] = 30
+    RESERVED_OFFSET: ClassVar[int] = 32
+    HEADER_CHECKSUM_OFFSET: ClassVar[int] = 60
+    VECTOR_CHECKSUM_OFFSET: ClassVar[int] = 62
+
+    @classmethod
+    def unpack_from(cls, data, offset):
+        fields = cls.STRUCT.unpack_from(data, offset)
+        return cls(
+            header_mark=fields[0],
+            header_version=fields[1],
+            image_size=fields[2],
+            vector_base=fields[3],
+            image_version=fields[4],
+            image_flags=fields[5],
+            image_name=fields[6],
+            patch_offset=fields[7],
+            gpt_offset=fields[8],
+            reserved=tuple(fields[9:16]),
+            header_checksum=fields[16],
+            vector_checksum=fields[17],
+        )
+
+
+if OpenLISAFirmwareHeader.SIZE != 64:
+    raise RuntimeError("unexpected OpenLISA firmware header size")
 
 
 class ChipInfo(NamedTuple):
@@ -25,9 +76,19 @@ class ChipInfo(NamedTuple):
 class ImageLayout(NamedTuple):
     chip: ChipInfo
     header_offset: int
-    image_size_offset: int
-    header_checksum_offset: int
-    image_name: str
+    header: OpenLISAFirmwareHeader
+
+    @property
+    def image_size_offset(self):
+        return self.header_offset + OpenLISAFirmwareHeader.IMAGE_SIZE_OFFSET
+
+    @property
+    def header_checksum_offset(self):
+        return self.header_offset + OpenLISAFirmwareHeader.HEADER_CHECKSUM_OFFSET
+
+    @property
+    def image_name(self):
+        return decode_name(self.header.image_name)
 
 
 CHIP_LISTS = (
@@ -48,37 +109,29 @@ def decode_name(name):
 
 def detect_chip_by_header_name(data, chip):
     header_offset = chip.interrupt_numbers * UINT32_SIZE
-    image_name_offset = header_offset + IMAGE_NAME_OFFSET
-    image_name_end = image_name_offset + IMAGE_NAME_SIZE
 
-    if chip.interrupt_numbers <= 0 or len(data) < image_name_end:
+    if chip.interrupt_numbers <= 0 or len(data) < header_offset + OpenLISAFirmwareHeader.SIZE:
         return None
 
-    image_name = bytes(data[image_name_offset:image_name_end])
-    chip_name = chip.name.encode("ascii")[:IMAGE_NAME_SIZE]
+    header = OpenLISAFirmwareHeader.unpack_from(data, header_offset)
+    chip_name = chip.name.encode("ascii")[:OpenLISAFirmwareHeader.IMAGE_NAME_SIZE]
 
-    if image_name[:len(chip_name)] != chip_name:
+    if header.image_name[:len(chip_name)] != chip_name:
         return None
 
-    return image_name
+    return header
 
 
 def find_layout(data):
     for chip in CHIP_LISTS:
-        image_name = detect_chip_by_header_name(data, chip)
-        if image_name is None:
-            continue
-
-        header_offset = chip.interrupt_numbers * UINT32_SIZE
-        if len(data) < header_offset + HEADER_SIZE:
+        header = detect_chip_by_header_name(data, chip)
+        if header is None:
             continue
 
         return ImageLayout(
             chip=chip,
-            header_offset=header_offset,
-            image_size_offset=header_offset + IMAGE_SIZE_OFFSET,
-            header_checksum_offset=header_offset + HEADER_CHECKSUM_OFFSET,
-            image_name=decode_name(image_name),
+            header_offset=chip.interrupt_numbers * UINT32_SIZE,
+            header=header,
         )
 
     return None
