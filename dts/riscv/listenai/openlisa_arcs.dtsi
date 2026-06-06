@@ -54,6 +54,15 @@
 			clock-frequency = <DT_FREQ_M(1)>;
 		};
 
+		wdt0: watchdog@45d00000 {
+			compatible = "listenai,openlisa-watchdog";
+			reg = <0x45d00000 0x20>;
+			interrupts = <68 0>;
+			clock-frequency = <DT_FREQ_K(32)>;
+			clock-source = "32k";
+			status = "disabled";
+		};
+
 		gpioa: gpio@46700000 {
 			compatible = "listenai,openlisa-gpio";
 			reg = <0x46700000 0x100000>, <0x46000000 0x2c>,
