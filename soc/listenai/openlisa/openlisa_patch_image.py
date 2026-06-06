@@ -13,6 +13,29 @@ UINT32_SIZE = 4
 UINT32_MASK = 0xFFFFFFFF
 
 
+# Firmware Header map
+#
+#     | --------------------------------- |
+# 0x0 |           vector_table_t          | <-- reset_vector(interrupt_vectors[0]) 4 bytes
+#     |                                   | <-- interrupt_vectors[1:(interrupt_numbers-1)] * 4 bytes
+#     | --------------------------------- |
+#     |         listenai_fw_header        |
+#     |                                   | <-- header_mark[2]                     2 bytes
+#     |                                   | <-- header_version[2]                  2 bytes
+#     |                                   | <-- image_size                         4 bytes
+#     |                                   | <-- vector_base                        4 bytes
+#     |                                   | <-- image_version[3]                   3 bytes
+#     |                                   | <-- image_flags                        1 byte
+#     |                                   | <-- image_name[12]                    12 bytes
+#     |                                   | <-- patch_offset                       2 bytes
+#     |                                   | <-- gpt_offset                         2 bytes
+#     |                                   | <-- reserved[7]                       28 bytes
+#     |                                   | <-- header_checksum                    2 bytes
+#     |                                   | <-- vector_checksum                    2 bytes
+#     | --------------------------------- |
+#     |         ...............           |
+#     |                                   |   :           application code          :
+#     | --------------------------------- |
 @dataclass(frozen=True)
 class OpenLISAFirmwareHeader:
     header_mark: bytes
