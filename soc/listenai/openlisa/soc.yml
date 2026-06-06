@@ -1,0 +1,7 @@
+family:
+  - name: listenai
+    series:
+      - name: openlisa
+        socs:
+          - name: listenai_arcs
+          - name: listenai_venusa

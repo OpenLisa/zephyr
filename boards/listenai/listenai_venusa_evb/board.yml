@@ -1,0 +1,6 @@
+board:
+  name: listenai_venusa_evb
+  full_name: LISTENAI VenusA EVB
+  vendor: listenai
+  socs:
+    - name: listenai_venusa

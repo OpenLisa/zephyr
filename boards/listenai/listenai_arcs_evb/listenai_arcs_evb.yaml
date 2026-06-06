@@ -1,0 +1,10 @@
+identifier: listenai_arcs_evb
+name: LISTENAI ARCS EVB
+type: mcu
+arch: riscv
+toolchain:
+  - zephyr
+ram: 448
+flash: 8192
+supported:
+  - uart

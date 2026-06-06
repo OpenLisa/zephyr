@@ -1,0 +1,10 @@
+identifier: listenai_venusa_evb
+name: LISTENAI VenusA EVB
+type: mcu
+arch: riscv
+toolchain:
+  - zephyr
+ram: 128
+flash: 8192
+supported:
+  - uart

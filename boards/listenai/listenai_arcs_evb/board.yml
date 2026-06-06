@@ -1,0 +1,6 @@
+board:
+  name: listenai_arcs_evb
+  full_name: LISTENAI ARCS EVB
+  vendor: listenai
+  socs:
+    - name: listenai_arcs

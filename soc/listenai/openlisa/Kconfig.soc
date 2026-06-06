@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_SERIES_OPENLISA
+	bool
+	select SOC_FAMILY_LISTENAI
+	help
+	  Enable support for LISTENAI OpenLISA SoC families.
+
+config SOC_SERIES
+	default "openlisa" if SOC_SERIES_OPENLISA
+
+config SOC_LISTENAI_ARCS
+	bool
+	select SOC_SERIES_OPENLISA
+	help
+	  LISTENAI ARCS Series SoC.
+
+config SOC_LISTENAI_VENUSA
+	bool
+	select SOC_SERIES_OPENLISA
+	help
+	  LISTENAI VenusA Series SoC.
+
+config SOC
+	default "listenai_arcs" if SOC_LISTENAI_ARCS
+	default "listenai_venusa" if SOC_LISTENAI_VENUSA
