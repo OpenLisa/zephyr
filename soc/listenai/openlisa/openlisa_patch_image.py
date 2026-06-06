@@ -5,61 +5,96 @@ import argparse
 import pathlib
 import struct
 import sys
+from typing import NamedTuple
 
 
-HEADER_MARK = b"Hr"
+UINT32_SIZE = 4
+UINT32_MASK = 0xFFFFFFFF
 HEADER_SIZE = 64
 IMAGE_SIZE_OFFSET = 4
 IMAGE_NAME_OFFSET = 16
 IMAGE_NAME_SIZE = 12
 HEADER_CHECKSUM_OFFSET = 60
 
-CHIPS = (
-    ("VENUS", 48),
-    ("VEGA", 48),
-    ("VEGAH", 52),
-    ("ARCS", 80),
-    ("MARS", 40),
-    ("APUS", 44),
-    ("VENUSA", 68),
-    ("SPICA", 52),
+
+class ChipInfo(NamedTuple):
+    name: str
+    interrupt_numbers: int
+
+
+class ImageLayout(NamedTuple):
+    chip: ChipInfo
+    header_offset: int
+    image_size_offset: int
+    header_checksum_offset: int
+    image_name: str
+
+
+CHIP_LISTS = (
+    ChipInfo("VENUS", 48),
+    ChipInfo("VEGA", 48),
+    ChipInfo("VEGAH", 52),
+    ChipInfo("ARCS", 80),
+    ChipInfo("MARS", 40),
+    ChipInfo("APUS", 44),
+    ChipInfo("VENUSA", 68),
+    ChipInfo("SPICA", 52),
 )
 
 
+def decode_name(name):
+    return name.split(b"\0", 1)[0].decode("ascii", errors="replace")
+
+
+def detect_chip_by_header_name(data, chip):
+    header_offset = chip.interrupt_numbers * UINT32_SIZE
+    image_name_offset = header_offset + IMAGE_NAME_OFFSET
+    image_name_end = image_name_offset + IMAGE_NAME_SIZE
+
+    if chip.interrupt_numbers <= 0 or len(data) < image_name_end:
+        return None
+
+    image_name = bytes(data[image_name_offset:image_name_end])
+    chip_name = chip.name.encode("ascii")[:IMAGE_NAME_SIZE]
+
+    if image_name[:len(chip_name)] != chip_name:
+        return None
+
+    return image_name
+
+
 def find_layout(data):
-    for name, interrupt_count in CHIPS:
-        header = interrupt_count * 4
-        image_name_start = header + IMAGE_NAME_OFFSET
-        image_name_end = image_name_start + IMAGE_NAME_SIZE
-        header_end = header + HEADER_SIZE
-
-        if len(data) < header_end:
+    for chip in CHIP_LISTS:
+        image_name = detect_chip_by_header_name(data, chip)
+        if image_name is None:
             continue
 
-        image_name = bytes(data[image_name_start:image_name_end])
-        if not image_name.startswith(name.encode("ascii")):
+        header_offset = chip.interrupt_numbers * UINT32_SIZE
+        if len(data) < header_offset + HEADER_SIZE:
             continue
 
-        if bytes(data[header:header + len(HEADER_MARK)]) != HEADER_MARK:
-            continue
-
-        return {
-            "name": name,
-            "interrupt_count": interrupt_count,
-            "header": header,
-            "size": header + IMAGE_SIZE_OFFSET,
-            "checksum": header + HEADER_CHECKSUM_OFFSET,
-            "image_name": image_name.rstrip(b"\0").decode("ascii", errors="replace"),
-        }
+        return ImageLayout(
+            chip=chip,
+            header_offset=header_offset,
+            image_size_offset=header_offset + IMAGE_SIZE_OFFSET,
+            header_checksum_offset=header_offset + HEADER_CHECKSUM_OFFSET,
+            image_name=decode_name(image_name),
+        )
 
     return None
 
 
-def calculate_checksum(data, header, checksum):
-    sum_v = sum(data[:header])
-    sum_h = sum(data[header:checksum])
+def calculate_checksum(data, image_header_offset, header_checksum_offset):
+    sum_v = 0
+    sum_h = 0
 
-    sum_v += sum_h + (sum_h & 0xFF) + (sum_h >> 8)
+    for offset in range(header_checksum_offset):
+        if offset < image_header_offset:
+            sum_v = (sum_v + data[offset]) & UINT32_MASK
+        else:
+            sum_h = (sum_h + data[offset]) & UINT32_MASK
+
+    sum_v = (sum_v + sum_h + (sum_h & 0xFF) + (sum_h >> 8)) & UINT32_MASK
     return (sum_h & 0xFFFF) | ((sum_v & 0xFFFF) << 16)
 
 
@@ -68,21 +103,21 @@ def patch_image(path):
     layout = find_layout(data)
 
     if layout is None:
-        chips = ", ".join(name for name, _ in CHIPS)
+        chips = ", ".join(chip.name for chip in CHIP_LISTS)
         raise RuntimeError(f"unsupported OpenLISA image header; expected one of: {chips}")
 
     image_size = len(data)
-    struct.pack_into("<I", data, layout["size"], image_size)
+    struct.pack_into("<I", data, layout.image_size_offset, image_size & UINT32_MASK)
 
-    checksum = calculate_checksum(data, layout["header"], layout["checksum"])
-    struct.pack_into("<I", data, layout["checksum"], checksum)
+    checksum = calculate_checksum(data, layout.header_offset, layout.header_checksum_offset)
+    struct.pack_into("<I", data, layout.header_checksum_offset, checksum)
 
     path.write_bytes(data)
     print(
         "Patched OpenLISA image header: "
-        f"chip={layout['name']} "
-        f"interrupts={layout['interrupt_count']} "
-        f"image={layout['image_name']} "
+        f"chip={layout.chip.name} "
+        f"interrupts={layout.chip.interrupt_numbers} "
+        f"image={layout.image_name} "
         f"size={image_size}"
     )
 
