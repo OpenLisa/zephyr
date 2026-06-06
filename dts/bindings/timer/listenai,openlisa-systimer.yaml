@@ -1,0 +1,17 @@
+# Copyright (c) 2026 ListenAI
+# SPDX-License-Identifier: Apache-2.0
+
+description: OpenLISA 32-bit system timer
+
+compatible: "listenai,openlisa-systimer"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+
+  clock-frequency:
+    type: int
+    required: true
+    description: System timer counter frequency in Hz.

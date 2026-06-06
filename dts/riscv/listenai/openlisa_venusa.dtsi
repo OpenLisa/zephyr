@@ -47,20 +47,25 @@
 			reg = <0xe0020000 0x2000>;
 		};
 
-		mtimer: timer@e003cff8 {
-			compatible = "nuclei,systimer", "riscv,machine-timer";
+		mtimer: timer@e0030000 {
+			compatible = "listenai,openlisa-systimer";
 			interrupts-extended = <&eclic 7 0>;
-			reg = <0xe003cff8 0x8 0xe0035000 0x8>;
-			reg-names = "mtime", "mtimecmp";
+			reg = <0xe0030000 0x1000>;
+			clock-frequency = <DT_FREQ_K(500)>;
 		};
 
 		uart0: serial@43800000 {
 			compatible = "listenai,openlisa-uart";
-			reg = <0x43800000 0x100000>, <0x4310001c 0x4>;
-			reg-names = "uart", "clock_cfg";
+			reg = <0x43800000 0x100000>, <0x4310001c 0x4>,
+			      <0x44100080 0x18>, <0x45100000 0x18>;
+			reg-names = "uart", "clock_cfg", "pinmux", "aon_pinmux";
 			interrupts = <26 0>;
 			clock-frequency = <DT_FREQ_M(24)>;
 			current-speed = <115200>;
+			rx-pin = <4>;
+			tx-pin = <5>;
+			pinmux-function = <2>;
+			aon-pinmux-function = <6>;
 			status = "disabled";
 		};
 

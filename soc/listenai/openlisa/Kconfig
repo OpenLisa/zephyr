@@ -6,6 +6,7 @@ config SOC_SERIES_OPENLISA
 	select RISCV_HAS_CLIC
 	select RISCV_PRIVILEGED
 	select RISCV_SOC_HAS_GP_RELATIVE_ADDRESSING
+	select SOC_PREP_HOOK
 	imply XIP
 
 config SOC_LISTENAI_ARCS
@@ -13,3 +14,19 @@ config SOC_LISTENAI_ARCS
 
 config SOC_LISTENAI_VENUSA
 	select SOC_SERIES_OPENLISA
+
+config OPENLISA_BOOT_DEBUG_UART_MARKER
+	bool "Emit an early OpenLISA UART marker"
+	depends on SOC_LISTENAI_ARCS
+	help
+	  Emit a single byte from the boot image prefix before entering the
+	  Zephyr RISC-V reset path. This is intended for hardware bring-up only.
+
+config OPENLISA_SYSTIMER
+	bool "OpenLISA system timer"
+	default y
+	depends on DT_HAS_LISTENAI_OPENLISA_SYSTIMER_ENABLED
+	depends on SYS_CLOCK_EXISTS
+	select TICKLESS_CAPABLE
+	help
+	  Enable the OpenLISA 32-bit system timer as Zephyr's kernel clock.

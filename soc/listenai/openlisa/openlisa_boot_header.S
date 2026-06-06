@@ -1,0 +1,86 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <zephyr/toolchain.h>
+
+#if defined(CONFIG_SOC_LISTENAI_ARCS)
+#define OPENLISA_IMAGE_HEADER_OFFSET 320
+#elif defined(CONFIG_SOC_LISTENAI_VENUSA)
+#define OPENLISA_IMAGE_HEADER_OFFSET 272
+#else
+#error "Unsupported OpenLISA SoC"
+#endif
+
+GTEXT(__start)
+GDATA(openlisa_vector_base)
+
+.section .openlisa_boot_header, "ax"
+
+openlisa_vector_base:
+	.option push
+	.option norvc
+#if defined(CONFIG_OPENLISA_BOOT_DEBUG_UART_MARKER) && defined(CONFIG_SOC_LISTENAI_ARCS)
+	li t0, 0x47500008
+	lw t1, 0(t0)
+	andi t1, t1, -32
+	ori t1, t1, 2
+	sw t1, 0(t0)
+
+	li t0, 0x4750000c
+	lw t1, 0(t0)
+	andi t1, t1, -32
+	ori t1, t1, 2
+	sw t1, 0(t0)
+
+	li t0, 0x46000014
+	li t1, 0x002609c6
+	sw t1, 0(t0)
+
+	li t0, 0x46a00000
+	li t1, 0x00000003
+	sw t1, 0(t0)
+
+	li t2, 'Z'
+	li t3, 100000
+	li t4, 0x00001f00
+1:
+	lw t1, 4(t0)
+	and t1, t1, t4
+	bnez t1, 2f
+	addi t3, t3, -1
+	bnez t3, 1b
+	j 3f
+2:
+	sw t2, 8(t0)
+3:
+#endif
+	j __start
+	.option pop
+
+	.fill OPENLISA_IMAGE_HEADER_OFFSET - (. - openlisa_vector_base), 1, 0
+
+	.ascii "Hr"
+	.byte 0x01, 0x04
+	.word 0
+	.word openlisa_vector_base
+	.byte 0x01, 0x00, 0x03
+	.byte 0x00
+
+#if defined(CONFIG_SOC_LISTENAI_ARCS)
+	.ascii "ARCS", "_APP", "\0\0\0\0"
+#elif defined(CONFIG_SOC_LISTENAI_VENUSA)
+	.ascii "VENUSA", "_APP", "\0\0"
+#endif
+
+	.short 0
+	.short 0
+	.byte CONFIG_RV_BOOT_HART, 0, 0, 0
+	.word 0
+	.word 0
+	.word 0
+	.word 0
+	.word 0
+	.word 0
+	.short 0
+	.short 0

@@ -11,11 +11,11 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 
-		cpu0: cpu@0 {
+		cpu0: cpu@1 {
 			clock-frequency = <DT_FREQ_M(24)>;
 			compatible = "nuclei,n300", "riscv";
 			device_type = "cpu";
-			reg = <0>;
+			reg = <1>;
 			riscv,isa-base = "rv32i";
 			riscv,isa-extensions = "i", "m", "a", "c", "zicsr", "zifencei";
 			status = "okay";
@@ -29,14 +29,14 @@
 		interrupt-parent = <&eclic>;
 		ranges;
 
-		flash0: flash@30000000 {
+		flash0: flash@30002000 {
 			compatible = "soc-nv-flash";
-			reg = <0x30000000 DT_SIZE_M(8)>;
+			reg = <0x30002000 0x7fe000>;
 		};
 
-		sram0: memory@20040000 {
+		sram0: memory@20010000 {
 			compatible = "mmio-sram";
-			reg = <0x20040000 0x70000>;
+			reg = <0x20010000 0x24800>;
 		};
 
 		eclic: interrupt-controller@c000000 {
@@ -47,20 +47,24 @@
 			reg = <0x0c000000 0x2000>;
 		};
 
-		mtimer: timer@200cff8 {
-			compatible = "nuclei,systimer", "riscv,machine-timer";
+		mtimer: timer@c010000 {
+			compatible = "listenai,openlisa-systimer";
 			interrupts-extended = <&eclic 7 0>;
-			reg = <0x0200cff8 0x8 0x02005000 0x8>;
-			reg-names = "mtime", "mtimecmp";
+			reg = <0x0c010000 0x1000>;
+			clock-frequency = <DT_FREQ_M(1)>;
 		};
 
 		uart0: serial@46a00000 {
 			compatible = "listenai,openlisa-uart";
-			reg = <0x46a00000 0x100000>, <0x46000014 0x4>;
-			reg-names = "uart", "clock_cfg";
+			reg = <0x46a00000 0x100000>, <0x46000014 0x4>,
+			      <0x47500000 0x80>;
+			reg-names = "uart", "clock_cfg", "pinmux";
 			interrupts = <40 0>;
 			clock-frequency = <DT_FREQ_M(24)>;
-			current-speed = <115200>;
+			current-speed = <921600>;
+			rx-pin = <2>;
+			tx-pin = <3>;
+			pinmux-function = <2>;
 			status = "disabled";
 		};
 
