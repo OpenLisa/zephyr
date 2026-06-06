@@ -23,6 +23,8 @@ manifest:
       url-base: https://github.com/zephyrproject-rtos
     - name: babblesim
       url-base: https://github.com/BabbleSim
+    - name: openlisa
+      url-base: https://github.com/OpenLisa
 
   group-filter: [-babblesim, -optional, -testing]
 
@@ -220,6 +222,12 @@ manifest:
     - name: hal_openisa
       revision: eabd530a64d71de91d907bad257cd61aacf607bc
       path: modules/hal/openisa
+      groups:
+        - hal
+    - name: hal_openlisa
+      remote: openlisa
+      revision: main
+      path: modules/hal/openlisa
       groups:
         - hal
     - name: hal_quicklogic
