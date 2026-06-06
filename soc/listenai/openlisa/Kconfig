@@ -17,7 +17,7 @@ config SOC_LISTENAI_VENUSA
 
 config OPENLISA_BOOT_DEBUG_UART_MARKER
 	bool "Emit an early OpenLISA UART marker"
-	depends on SOC_LISTENAI_ARCS
+	depends on SOC_LISTENAI_ARCS || SOC_LISTENAI_VENUSA
 	help
 	  Emit a single byte from the boot image prefix before entering the
 	  Zephyr RISC-V reset path. This is intended for hardware bring-up only.

@@ -54,6 +54,44 @@ openlisa_vector_base:
 2:
 	sw t2, 8(t0)
 3:
+#elif defined(CONFIG_OPENLISA_BOOT_DEBUG_UART_MARKER) && defined(CONFIG_SOC_LISTENAI_VENUSA)
+	li t0, 0x45100010
+	lw t1, 0(t0)
+	andi t1, t1, -32
+	ori t1, t1, 6
+	sw t1, 0(t0)
+
+	li t0, 0x44100090
+	lw t1, 0(t0)
+	andi t1, t1, -32
+	ori t1, t1, 2
+	sw t1, 0(t0)
+
+	li t0, 0x4310001c
+	li t1, 0x0020c9c6
+	sw t1, 0(t0)
+
+	li t0, 0x43800000
+	li t1, 0x00000003
+	sw t1, 0(t0)
+
+	li t2, 'V'
+	li t5, 20000
+4:
+	li t3, 1000
+	li t4, 0x00001f00
+1:
+	lw t1, 4(t0)
+	and t1, t1, t4
+	bnez t1, 2f
+	addi t3, t3, -1
+	bnez t3, 1b
+	j 3f
+2:
+	sw t2, 8(t0)
+3:
+	addi t5, t5, -1
+	bnez t5, 4b
 #endif
 	j __start
 	.option pop
