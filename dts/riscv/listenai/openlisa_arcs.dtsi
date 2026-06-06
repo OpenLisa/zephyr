@@ -56,8 +56,12 @@
 
 		gpioa: gpio@46700000 {
 			compatible = "listenai,openlisa-gpio";
-			reg = <0x46700000 0x100000>;
+			reg = <0x46700000 0x100000>, <0x46000000 0x2c>,
+			      <0x47500000 0x80>;
+			reg-names = "gpio", "clock_cfg", "pinmux";
 			interrupts = <37 0>;
+			clock-gate-mask = <0x100>;
+			pinmux-function = <0>;
 			gpio-controller;
 			#gpio-cells = <2>;
 			ngpios = <32>;
@@ -66,8 +70,13 @@
 
 		gpiob: gpio@46800000 {
 			compatible = "listenai,openlisa-gpio";
-			reg = <0x46800000 0x100000>;
+			reg = <0x46800000 0x100000>, <0x46000000 0x2c>,
+			      <0x47500080 0x28>, <0x48100000 0x28>;
+			reg-names = "gpio", "clock_cfg", "pinmux", "aon_pinmux";
 			interrupts = <38 0>;
+			clock-gate-mask = <0x200>;
+			pinmux-function = <0>;
+			aon-pinmux-function = <5>;
 			gpio-controller;
 			#gpio-cells = <2>;
 			ngpios = <10>;
