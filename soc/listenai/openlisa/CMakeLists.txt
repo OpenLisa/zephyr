@@ -2,6 +2,7 @@
 
 zephyr_include_directories(.)
 zephyr_include_directories(${ZEPHYR_BASE}/arch/riscv/custom/nuclei)
+zephyr_include_directories(${ZEPHYR_HAL_OPENLISA_MODULE_DIR}/include)
 
 zephyr_sources(openlisa_soc.c)
 zephyr_sources(openlisa_boot_header.S)

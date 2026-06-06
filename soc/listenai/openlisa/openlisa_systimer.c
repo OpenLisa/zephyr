@@ -9,6 +9,8 @@
 #include <limits.h>
 #include <stdint.h>
 
+#include <openlisa/timer.h>
+
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/timer/system_timer.h>
 #include <zephyr/init.h>
@@ -16,9 +18,6 @@
 #include <zephyr/kernel.h>
 #include <zephyr/spinlock.h>
 #include <zephyr/sys/util.h>
-
-#define OPENLISA_SYSTIMER_COUNTER_OFFSET 0x0U
-#define OPENLISA_SYSTIMER_COMPARE_OFFSET 0x8U
 
 #define TIMER_BASE DT_INST_REG_ADDR(0)
 #define TIMER_IRQN DT_INST_IRQN(0)
@@ -42,19 +41,16 @@ static uint32_t last_elapsed;
 const int32_t z_sys_timer_irq_for_test = TIMER_IRQN;
 #endif
 
-static volatile uint32_t *openlisa_systimer_reg(uint32_t offset)
-{
-	return (volatile uint32_t *)(TIMER_BASE + offset);
-}
-
 static uint32_t openlisa_systimer_count(void)
 {
-	return *openlisa_systimer_reg(OPENLISA_SYSTIMER_COUNTER_OFFSET);
+	return openlisa_systimer_get_count(
+		(volatile const struct openlisa_systimer_regs *)TIMER_BASE);
 }
 
-static void openlisa_systimer_set_compare(uint32_t count)
+static void openlisa_systimer_program_compare(uint32_t count)
 {
-	*openlisa_systimer_reg(OPENLISA_SYSTIMER_COMPARE_OFFSET) = count;
+	(void)openlisa_systimer_set_compare(
+		(volatile struct openlisa_systimer_regs *)TIMER_BASE, count);
 }
 
 static void openlisa_systimer_isr(const void *arg)
@@ -75,7 +71,7 @@ static void openlisa_systimer_isr(const void *arg)
 	last_elapsed = 0U;
 
 	if (!IS_ENABLED(CONFIG_TICKLESS_KERNEL)) {
-		openlisa_systimer_set_compare(last_count + CYC_PER_TICK);
+		openlisa_systimer_program_compare(last_count + CYC_PER_TICK);
 	}
 
 	k_spin_unlock(&lock, key);
@@ -128,7 +124,7 @@ void sys_clock_set_timeout(int32_t ticks, bool idle)
 		}
 	}
 
-	openlisa_systimer_set_compare(next);
+	openlisa_systimer_program_compare(next);
 	k_spin_unlock(&lock, key);
 }
 
@@ -148,7 +144,7 @@ static int openlisa_systimer_init(void)
 	last_count = last_ticks * CYC_PER_TICK;
 	last_elapsed = 0U;
 
-	openlisa_systimer_set_compare(last_count + CYC_PER_TICK);
+	openlisa_systimer_program_compare(last_count + CYC_PER_TICK);
 	irq_enable(TIMER_IRQN);
 
 	return 0;

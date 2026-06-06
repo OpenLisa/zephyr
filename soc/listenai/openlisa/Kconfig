@@ -27,6 +27,7 @@ config OPENLISA_SYSTIMER
 	bool "OpenLISA system timer"
 	default y
 	depends on DT_HAS_LISTENAI_OPENLISA_SYSTIMER_ENABLED
+	depends on OPENLISA_HAL
 	depends on SYS_CLOCK_EXISTS
 	select TICKLESS_CAPABLE
 	help
