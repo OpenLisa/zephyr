@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 config SOC_SERIES_OPENLISA
+	select GEN_IRQ_VECTOR_TABLE
 	select INCLUDE_RESET_VECTOR
 	select RISCV
 	select RISCV_HAS_CLIC

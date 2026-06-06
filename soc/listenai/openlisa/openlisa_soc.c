@@ -8,6 +8,8 @@
 
 #include <zephyr/toolchain.h>
 
+#include <nuclei_csr.h>
+
 #define OPENLISA_MTIME_DIV_MAX 63U
 
 #if defined(CONFIG_SOC_LISTENAI_ARCS)
@@ -25,6 +27,8 @@
 #define OPENLISA_MTIME_LD_MSK  0x00040000U
 #define OPENLISA_MTIME_EN_MSK  0x00080000U
 #endif
+
+extern void _isr_wrapper(void);
 
 static void openlisa_mtime_clock_enable(void)
 {
@@ -44,7 +48,17 @@ static void openlisa_mtime_clock_enable(void)
 #endif
 }
 
+static void openlisa_eclic_non_vector_entry_init(void)
+{
+#if defined(CONFIG_NUCLEI_ECLIC)
+	uintptr_t mtvt2 = (uintptr_t)_isr_wrapper | MTVT2_MTVT2EN;
+
+	__asm__ volatile("csrw %0, %1" : : "i"(CSR_MTVT2), "r"(mtvt2) : "memory");
+#endif
+}
+
 void soc_prep_hook(void)
 {
+	openlisa_eclic_non_vector_entry_init();
 	openlisa_mtime_clock_enable();
 }
